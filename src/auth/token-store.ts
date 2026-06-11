@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
+import { chmodSync, readFileSync, writeFileSync, existsSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { getConfigDir, loadConfig } from "../config.js";
 import { refreshAccessToken } from "./oauth.js";
@@ -35,9 +35,11 @@ export function saveTokens(response: ToodledoTokenResponse): void {
   } else {
     const dir = getConfigDir();
     if (!existsSync(dir)) {
-      mkdirSync(dir, { recursive: true });
+      mkdirSync(dir, { recursive: true, mode: 0o700 });
     }
-    writeFileSync(TOKEN_FILE, JSON.stringify(data, null, 2));
+    chmodSync(dir, 0o700);
+    writeFileSync(TOKEN_FILE, JSON.stringify(data, null, 2), { mode: 0o600 });
+    chmodSync(TOKEN_FILE, 0o600);
   }
 }
 

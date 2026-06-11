@@ -3,11 +3,12 @@ import type { ToodledoTokenResponse } from "../types.js";
 const TOKEN_URL = "https://api.toodledo.com/3/account/token.php";
 
 export function getAuthorizationUrl(clientId: string, state: string): string {
+  const scope = process.env.TOODLEDO_SCOPE ?? "basic tasks";
   const params = new URLSearchParams({
     response_type: "code",
     client_id: clientId,
     state,
-    scope: "basic tasks notes outlines lists write",
+    scope,
   });
   return `https://api.toodledo.com/3/account/authorize.php?${params}`;
 }
