@@ -10,9 +10,9 @@
     "setup": "tsx src/auth/setup.ts"
   },
   "dependencies": {
-    "@google-cloud/secret-manager": "^6.1.1",
-    "@modelcontextprotocol/sdk": "^1.12.0",
-    "zod": "^3.24.0"
+    "@google-cloud/secret-manager": "^8.1.1",
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
