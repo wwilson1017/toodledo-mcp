@@ -40,6 +40,21 @@ export async function getTasks(
   return data as unknown as ToodledoTask[];
 }
 
+const PAGE_SIZE = 1000; // Toodledo's maximum per request
+
+// Fetch every matching task, paging past Toodledo's 1000-per-request cap.
+export async function getAllTasks(
+  client: ToodledoClient,
+  options: Omit<GetTasksOptions, "start" | "num"> = {}
+): Promise<ToodledoTask[]> {
+  const all: ToodledoTask[] = [];
+  for (let start = 0; ; start += PAGE_SIZE) {
+    const page = await getTasks(client, { ...options, start, num: PAGE_SIZE });
+    all.push(...page);
+    if (page.length < PAGE_SIZE) return all;
+  }
+}
+
 export async function addTask(
   client: ToodledoClient,
   task: Record<string, unknown>
