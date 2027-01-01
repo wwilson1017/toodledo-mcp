@@ -12,6 +12,7 @@
   "dependencies": {
     "@google-cloud/secret-manager": "^8.1.1",
     "@modelcontextprotocol/sdk": "^1.32.3",
+    "chrono-node": "^2.10.4",
     "zod": "^4.6.7"
   },
   "devDependencies": {
