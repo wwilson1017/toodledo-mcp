@@ -91,15 +91,15 @@ The cloud deployment includes an OAuth2 server that implements the MCP specifica
 | `/.well-known/oauth-protected-resource` | GET | OAuth resource metadata |
 | `/.well-known/oauth-authorization-server` | GET | OAuth server metadata |
 | `/oauth/register` | POST | Dynamic client registration |
-| `/oauth/authorize` | GET | Authorization endpoint |
+| `/oauth/authorize` | GET, POST | Passphrase page (GET) and approval (POST) |
 | `/oauth/token` | POST | Token exchange endpoint |
 
 ### Behavior
 
-- **Single-user auto-approve** — authorization requests are approved automatically (no consent screen). This is a personal-use server, not a multi-tenant application.
-- **PKCE support** — S256 code challenge verification for secure browser-based auth flows.
+- **Passphrase approval** — `/oauth/authorize` shows a page asking for the `MCP_BEARER_TOKEN` value; only the right passphrase issues an auth code. If `MCP_BEARER_TOKEN` is unset, nothing is approved.
+- **PKCE required** — every authorization must carry an S256 code challenge, and the token exchange must present the matching verifier.
 - **Ephemeral sessions** — auth codes and access tokens are stored in memory. They are cleared on redeploy, and clients re-authenticate automatically.
-- **Dynamic client registration** — MCP spec requires it. The server accepts any registration and returns fixed credentials.
+- **Dynamic client registration** — MCP spec requires it. The server accepts any registration and returns the fixed public `client_id` with no secret (`token_endpoint_auth_method: none`). Clients configured with the secret as `client_secret` keep working.
 
 ## MCP Endpoints
 
@@ -121,7 +121,7 @@ Once deployed, add your Cloud Run URL as a remote MCP server in claude.ai:
 2. Navigate to the MCP servers section
 3. Add a new remote MCP server with your Cloud Run service URL (e.g. `https://toodledo-mcp-HASH-uc.a.run.app/v1/mcp`)
 
-claude.ai will handle the OAuth2 flow automatically using the server's discovery endpoints.
+claude.ai runs the OAuth2 flow using the server's discovery endpoints. A browser page asks for the passphrase: paste the `MCP_BEARER_TOKEN` value (`gcloud secrets versions access latest --secret=MCP_BEARER_TOKEN --project=<project>`).
 
 ## Environment Variables
 
