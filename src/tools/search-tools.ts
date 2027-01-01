@@ -3,7 +3,7 @@ import * as chrono from "chrono-node";
 import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { ToodledoClient } from "../api/client.js";
 import { getSavedSearches } from "../api/searches.js";
-import { getTasks } from "../api/tasks.js";
+import { getAllTasks } from "../api/tasks.js";
 import type { ToodledoTask, ToodledoSavedSearch, ToodledoSearchRule } from "../types.js";
 import { formatTaskList } from "../format.js";
 
@@ -34,7 +34,7 @@ function getTaskFieldValue(task: ToodledoTask, field: string): string {
     case "modified":  return String(task.modified ?? 0);
     case "parent":    return task.parent ? "yes" : "no";
     case "subtask":   return task.parent ? "yes" : "no";
-    default:          return "";
+    default:          throw new Error(`Saved search uses unsupported field "${field}"`);
   }
 }
 
@@ -70,7 +70,7 @@ function matchRule(task: ToodledoTask, rule: ToodledoSearchRule): boolean {
   const type = rule.type;
 
   // Boolean / existence checks
-  if (type === "yes")            return raw === "yes" || (raw !== "" && raw !== "0");
+  if (type === "yes")            return raw !== "no" && raw !== "" && raw !== "0";
   if (type === "no")             return raw === "no"  || raw === "" || raw === "0";
   if (type === "exists")         return raw !== "" && raw !== "0";
   if (type === "does not exist") return raw === "" || raw === "0";
@@ -94,7 +94,7 @@ function matchRule(task: ToodledoTask, rule: ToodledoSearchRule): boolean {
   // parseDateValue handles all of these via chrono-node and returns a unix timestamp.
   if (type === "is after" || type === "is before") {
     const threshold = parseDateValue(ruleVal);
-    if (isNaN(threshold)) return false;
+    if (isNaN(threshold)) throw new Error(`Saved search date "${ruleVal}" could not be read (rule "${rule.field} ${type}")`);
     if (type === "is after")  return numRaw > 0 && numRaw > threshold;
     if (type === "is before") return numRaw > 0 && numRaw < threshold;
   }
@@ -112,7 +112,8 @@ function matchRule(task: ToodledoTask, rule: ToodledoSearchRule): boolean {
   if (type === "was")                  return numRaw > 0 && Math.abs(numRaw - (now - days * SECONDS_PER_DAY)) < SECONDS_PER_DAY;
   if (type === "was not")              return numRaw === 0 || Math.abs(numRaw - (now - days * SECONDS_PER_DAY)) >= SECONDS_PER_DAY;
 
-  return true;
+  // Unknown rule: fail loudly rather than silently matching every task.
+  throw new Error(`Saved search uses unsupported rule "${rule.field} ${type}"`);
 }
 
 function matchRules(task: ToodledoTask, rules: ToodledoSearchRule[], allMustMatch: boolean): boolean {
@@ -123,7 +124,7 @@ function matchRules(task: ToodledoTask, rules: ToodledoSearchRule[], allMustMatc
   }
 }
 
-function applySearch(tasks: ToodledoTask[], search: ToodledoSavedSearch): ToodledoTask[] {
+export function applySearch(tasks: ToodledoTask[], search: ToodledoSavedSearch): ToodledoTask[] {
   // "All" => outer AND, inner OR.  "Any" => outer OR, inner AND.
   const outerAll = search.bool === "All";
   const innerAll = !outerAll;
@@ -231,7 +232,7 @@ export function registerSearchTools(server: McpServer, client: ToodledoClient) {
         await client.refreshContexts();
         await client.refreshGoals();
 
-        const allTasks = await getTasks(client, {
+        const allTasks = await getAllTasks(client, {
           comp: params.include_completed ? -1 : 0,
         });
 
